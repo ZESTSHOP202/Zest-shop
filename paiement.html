@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>Paiement — Zest Shop</title>
+<link href="https://fonts.googleapis.com/css2?family=Lexend+Deca:wght@300;400;500;600;700;800;900&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --purple:#8B5CF6;--purple-dim:#7C3AED;--purple-light:#A78BFA;
+  --bg:#0a0a0f;--bg2:#0f0f1a;--bg3:#14142a;--bg4:#1a1a35;
+  --border:rgba(255,255,255,0.07);
+  --text:#f0f0f0;--muted:#888;--muted2:#555;
+  --font-display:'Lexend Deca',sans-serif;
+  --font-body:'DM Sans',sans-serif;
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--font-body);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;display:flex;flex-direction:column}
+
+/* ---- Background blobs ---- */
+.bg-blobs{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.blob{position:absolute;border-radius:50%;filter:blur(130px);opacity:.14;animation:blobFloat 14s ease-in-out infinite}
+.blob-1{width:600px;height:600px;background:#8B5CF6;top:-200px;left:-150px;animation-delay:0s}
+.blob-2{width:500px;height:500px;background:#6366f1;bottom:-200px;right:-100px;animation-delay:-5s}
+.blob-3{width:400px;height:400px;background:#A78BFA;top:50%;left:50%;transform:translate(-50%,-50%);animation-delay:-9s}
+@keyframes blobFloat{0%,100%{transform:scale(1) translate(0,0)}33%{transform:scale(1.06) translate(25px,-30px)}66%{transform:scale(.95) translate(-15px,20px)}}
+.blob-3{animation:blob3Float 14s -9s ease-in-out infinite}
+@keyframes blob3Float{0%,100%{transform:translate(-50%,-50%) scale(1)}33%{transform:translate(-46%,-54%) scale(1.06)}66%{transform:translate(-53%,-47%) scale(.95)}}
+
+/* ---- Grid overlay ---- */
+.bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(139,92,246,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(139,92,246,.025) 1px,transparent 1px);background-size:52px 52px}
+
+/* ---- NAV ---- */
+nav{position:relative;z-index:10;background:rgba(10,10,15,.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 2rem;height:64px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+nav::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent 15%,rgba(139,92,246,.5) 50%,transparent 85%)}
+.nav-logo{display:flex;align-items:center;gap:10px;font-size:1.1rem;font-weight:800;letter-spacing:.08em;color:#fff;text-decoration:none}
+.nav-logo .dot{width:8px;height:8px;border-radius:50%;background:var(--purple);box-shadow:0 0 8px var(--purple);animation:pulse 2s ease-in-out infinite;flex-shrink:0}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(0.8)}}
+.nav-back{display:flex;align-items:center;gap:.5rem;color:var(--muted);text-decoration:none;font-size:.8rem;font-weight:600;background:var(--bg3);border:1px solid var(--border);padding:.42rem .9rem;border-radius:7px;transition:all .2s;cursor:pointer}
+.nav-back:hover{color:#fff;border-color:rgba(255,255,255,.18);background:var(--bg4)}
+
+/* ---- MAIN ---- */
+main{flex:1;position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;padding:3.5rem 1.5rem 5rem}
+
+/* ---- TABS ---- */
+.tab-bar{display:flex;background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:.3rem;gap:.25rem;margin-bottom:2.5rem;width:100%;max-width:500px}
+.tab{flex:1;padding:.65rem .5rem;border-radius:10px;border:none;cursor:pointer;font-family:var(--font-body);font-size:.82rem;font-weight:700;letter-spacing:.03em;transition:all .25s;display:flex;align-items:center;justify-content:center;gap:.45rem;color:var(--muted);background:transparent}
+.tab.active{color:#fff;box-shadow:0 2px 12px rgba(0,0,0,.4)}
+.tab.tab-paypal.active{background:linear-gradient(135deg,#0070d2,#003087)}
+.tab.tab-crypto.active{background:linear-gradient(135deg,#f7931a,#d97706)}
+
+/* ---- PANELS ---- */
+.panel{display:none;width:100%;max-width:500px;animation:slideIn .3s cubic-bezier(.4,0,.2,1)}
+.panel.active{display:block}
+@keyframes slideIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* ---- CARD ---- */
+.pay-card{background:var(--bg2);border-radius:22px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.04)}
+.pay-card-top{padding:1.8rem 1.8rem 1.4rem;position:relative}
+.pay-card-accent{position:absolute;top:0;left:0;right:0;height:3px}
+.accent-paypal{background:linear-gradient(90deg,#003087,#0070d2,#009cde)}
+.accent-crypto{background:linear-gradient(90deg,#d97706,#f7931a,#fbbf24)}
+
+.pay-card-icon{width:58px;height:58px;border-radius:16px;display:flex;align-items:center;justify-content:center;margin-bottom:1.1rem;font-size:1.6rem;flex-shrink:0}
+.icon-paypal{background:linear-gradient(135deg,#0070d2,#003087);box-shadow:0 6px 20px rgba(0,112,210,.4)}
+.icon-crypto{background:linear-gradient(135deg,#f7931a,#d97706);box-shadow:0 6px 20px rgba(247,147,26,.4)}
+
+.pay-card-title{font-family:var(--font-display);font-size:1.4rem;font-weight:800;color:#fff;margin-bottom:.3rem}
+.pay-card-sub{font-size:.78rem;color:var(--muted);line-height:1.6}
+.pay-card-body{padding:0 1.8rem 1.8rem}
+
+/* ---- ORDER BADGE ---- */
+.order-badge{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:.9rem 1.1rem;margin-bottom:1.5rem;display:flex;justify-content:space-between;align-items:center}
+.order-badge-label{font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:.25rem}
+.order-badge-value{font-size:.9rem;font-weight:700;color:#fff}
+.order-badge-price{font-family:var(--font-display);font-size:1.4rem;font-weight:900;color:#fff}
+
+/* ---- ADDRESS BLOCK ---- */
+.addr-block{background:var(--bg3);border:1px solid rgba(139,92,246,.2);border-radius:14px;padding:1.2rem 1.3rem;margin-bottom:1rem;position:relative}
+.addr-label{font-size:.65rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-bottom:.6rem;display:flex;align-items:center;gap:.5rem}
+.addr-label-paypal{color:#60a5fa}
+.addr-label-crypto{color:#fbbf24}
+.addr-label .addr-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;animation:pulse 2s ease-in-out infinite}
+.addr-dot-paypal{background:#60a5fa;box-shadow:0 0 8px #60a5fa}
+.addr-dot-crypto{background:#fbbf24;box-shadow:0 0 8px #fbbf24}
+
+.addr-value{font-family:monospace;font-size:.9rem;color:#fff;word-break:break-all;line-height:1.5;font-weight:600}
+.addr-coin{font-size:.65rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.3rem}
+
+.copy-btn{position:absolute;top:.8rem;right:.9rem;background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.25);color:var(--purple-light);font-family:var(--font-body);font-size:.7rem;font-weight:700;padding:.3rem .7rem;border-radius:7px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:.3rem}
+.copy-btn:hover{background:rgba(139,92,246,.25);border-color:rgba(139,92,246,.5)}
+.copy-btn.copied{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.35);color:#34d399}
+
+/* ---- STEPS ---- */
+.steps-title{font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.9rem}
+.step-list{display:flex;flex-direction:column;gap:.7rem;margin-bottom:1.4rem}
+.step-item{display:flex;gap:.9rem;align-items:flex-start}
+.step-num{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:900;flex-shrink:0;margin-top:.05rem}
+.step-num-paypal{background:rgba(0,112,210,.14);border:1px solid rgba(0,112,210,.3);color:#60a5fa}
+.step-num-crypto{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.28);color:#fbbf24}
+.step-text strong{display:block;font-size:.84rem;color:#fff;margin-bottom:.15rem}
+.step-text span{font-size:.76rem;color:var(--muted);line-height:1.55}
+
+/* ---- TIP BOX ---- */
+.tip-box{border-radius:11px;padding:.8rem 1rem;font-size:.76rem;line-height:1.6;margin-bottom:1.4rem}
+.tip-paypal{background:rgba(0,112,210,.06);border:1px solid rgba(0,112,210,.18);color:rgba(147,197,253,.85)}
+.tip-crypto{background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.18);color:rgba(251,191,36,.85)}
+
+/* ---- CTA ---- */
+.cta-btn{display:flex;align-items:center;justify-content:center;gap:.6rem;width:100%;border:none;border-radius:12px;padding:.95rem;font-family:var(--font-body);font-weight:800;font-size:.92rem;letter-spacing:.03em;cursor:pointer;transition:all .28s cubic-bezier(.34,1.56,.64,1);position:relative;overflow:hidden;text-decoration:none}
+.cta-btn::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);transition:left .5s}
+.cta-btn:hover::before{left:100%}
+.cta-paypal{background:linear-gradient(135deg,#0070d2,#003087);color:#fff;box-shadow:0 6px 22px rgba(0,112,210,.35)}
+.cta-paypal:hover{box-shadow:0 10px 35px rgba(0,112,210,.55);transform:translateY(-2px)}
+.cta-support{background:var(--bg3);border:1px solid var(--border);color:var(--muted);margin-top:.7rem;font-size:.82rem;font-weight:600}
+.cta-support:hover{border-color:rgba(139,92,246,.35);color:#fff}
+
+/* ---- QR CODE placeholder ---- */
+.qr-wrap{display:flex;justify-content:center;margin-bottom:1.2rem}
+.qr-box{width:120px;height:120px;background:var(--bg3);border:1px solid var(--border);border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--muted2);font-size:.72rem;text-align:center;padding:.5rem}
+
+/* ---- IMPORTANT NOTE ---- */
+.important-note{background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.2);border-radius:11px;padding:.85rem 1rem;font-size:.75rem;color:#f87171;line-height:1.6;margin-bottom:1.4rem}
+.important-note strong{color:#fca5a5}
+
+/* ---- HEADER info ---- */
+.page-header{text-align:center;margin-bottom:2.5rem;width:100%;max-width:500px}
+.page-header-badge{display:inline-flex;align-items:center;gap:.5rem;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:100px;padding:.35rem .9rem;font-size:.68rem;font-weight:700;color:rgba(255,255,255,.6);letter-spacing:.08em;text-transform:uppercase;margin-bottom:1rem}
+.page-header-badge .blink{width:6px;height:6px;border-radius:50%;background:#22c55e;box-shadow:0 0 6px #22c55e;animation:pulse 2s ease-in-out infinite}
+.page-header-title{font-family:var(--font-display);font-size:clamp(1.6rem,4vw,2.2rem);font-weight:800;letter-spacing:-.025em;margin-bottom:.5rem;background:linear-gradient(135deg,#fff,#c4b5fd);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.page-header-sub{font-size:.85rem;color:var(--muted);line-height:1.7}
+
+/* ======= MOBILE OPTIMIZATIONS ======= */
+@media(max-width:640px){
+  nav{padding:0 1rem;height:56px}
+  main{padding:2rem .85rem 5rem}
+
+  /* Page header compact */
+  .page-header{margin-bottom:1.6rem}
+  .page-header-title{font-size:1.5rem}
+  .page-header-sub{font-size:.8rem}
+
+  /* Tab bar full width, bigger touch targets */
+  .tab-bar{border-radius:12px;padding:.25rem;gap:.2rem;margin-bottom:1.6rem}
+  .tab{padding:.75rem .5rem;font-size:.85rem;border-radius:8px;min-height:48px}
+
+  /* Cards */
+  .pay-card{border-radius:18px}
+  .pay-card-top{padding:1.2rem 1.2rem .9rem}
+  .pay-card-body{padding:0 1.2rem 1.4rem}
+  .pay-card-icon{width:48px;height:48px;border-radius:13px;margin-bottom:.85rem}
+  .pay-card-title{font-size:1.2rem}
+
+  /* Order badge */
+  .order-badge{flex-direction:column;gap:.4rem;align-items:flex-start;padding:.8rem 1rem}
+  .order-badge-price{font-size:1.2rem}
+
+  /* Address blocks */
+  .addr-block{padding:1rem 1rem 1rem}
+  .addr-value{font-size:.82rem}
+  /* Copy button — stick to top-right, bigger touch target */
+  .copy-btn{padding:.4rem .75rem;font-size:.72rem;top:.75rem;right:.75rem}
+
+  /* Steps */
+  .step-list{gap:.55rem;margin-bottom:1rem}
+  .step-item{gap:.7rem}
+  .step-num{width:26px;height:26px;font-size:.68rem;border-radius:7px;flex-shrink:0}
+  .step-text strong{font-size:.82rem}
+  .step-text span{font-size:.73rem}
+
+  /* Tip box */
+  .tip-box{font-size:.74rem;padding:.75rem .9rem;margin-bottom:1rem}
+
+  /* CTA buttons — bigger, better thumb targets */
+  .cta-btn{padding:1rem;font-size:.9rem;border-radius:12px;min-height:52px}
+  .cta-support{margin-top:.55rem;font-size:.82rem}
+
+  /* Blobs smaller on mobile */
+  .blob-1{width:350px;height:350px}
+  .blob-2{width:280px;height:280px}
+  .blob-3{width:250px;height:250px}
+
+  /* Secure note */
+  main > div[style*="margin-top:2rem"]{margin-top:1.5rem;font-size:.68rem}
+}
+@media(max-width:380px){
+  main{padding:1.8rem .65rem 5rem}
+  .pay-card-top{padding:1rem 1rem .75rem}
+  .pay-card-body{padding:0 1rem 1.2rem}
+  .addr-value{font-size:.75rem}
+  .page-header-title{font-size:1.3rem}
+}
+</style>
+</head>
+<body>
+
+<div class="bg-blobs">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+</div>
+<div class="bg-grid"></div>
+
+<nav>
+  <a href="index.html" class="nav-logo"><div class="dot"></div>ZEST</a>
+  <button class="nav-back" onclick="history.back()">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    Retour
+  </button>
+</nav>
+
+<main>
+  <div class="page-header">
+    <div class="page-header-badge"><div class="blink"></div>Instructions de paiement</div>
+    <h1 class="page-header-title">Finaliser votre commande</h1>
+    <p class="page-header-sub">Suivez les instructions ci-dessous pour envoyer votre paiement.<br>Notre équipe traitera votre commande sous 30 minutes.</p>
+  </div>
+
+  <!-- TAB BAR -->
+  <div class="tab-bar" id="tabBar">
+    <button class="tab tab-paypal" id="tabPaypal" onclick="switchTab('paypal')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="5" fill="#0070d2"/><path d="M16 7H10.5a3.5 3.5 0 0 0-3.5 3.5v1A3.5 3.5 0 0 0 10.5 15h1L10 18h2l1.5-3H15a3.5 3.5 0 0 0 3.5-3.5v-1A3.5 3.5 0 0 0 16 7z" fill="#fff" opacity=".9"/></svg>
+      PayPal
+    </button>
+    <button class="tab tab-apple" id="tabApple" onclick="switchTab('apple')" style="color:var(--muted);background:transparent;flex:1;padding:.65rem .5rem;border-radius:10px;border:none;cursor:pointer;font-family:var(--font-body);font-size:.82rem;font-weight:700;letter-spacing:.03em;transition:all .25s;display:flex;align-items:center;justify-content:center;gap:.45rem">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.37 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+      Apple Pay
+    </button>
+    <button class="tab tab-crypto" id="tabCrypto" onclick="switchTab('crypto')">
+      <span style="font-size:1rem">₿</span>
+      Crypto
+    </button>
+  </div>
+
+  <!-- PAYPAL PANEL -->
+  <div class="panel" id="panelPaypal">
+    <div class="pay-card">
+      <div class="pay-card-top">
+        <div class="pay-card-accent accent-paypal"></div>
+        <div class="pay-card-icon icon-paypal">
+          <svg width="30" height="30" viewBox="0 0 124 33" xmlns="http://www.w3.org/2000/svg"><path d="M46.211 6.749h-6.839a.95.95 0 0 0-.939.802l-2.766 17.537a.57.57 0 0 0 .564.658h3.265a.95.95 0 0 0 .939-.803l.746-4.73a.95.95 0 0 1 .938-.803h2.165c4.505 0 7.105-2.18 7.784-6.5.306-1.89.013-3.375-.872-4.415-.972-1.142-2.696-1.746-4.985-1.746zM47 13.154c-.374 2.454-2.249 2.454-4.062 2.454h-1.032l.724-4.583a.57.57 0 0 1 .563-.481h.473c1.235 0 2.4 0 3.002.704.359.42.468 1.044.332 1.906z" fill="#fff"/><path d="M94.992 6.749h-6.84a.95.95 0 0 0-.938.802l-2.766 17.537a.569.569 0 0 0 .562.658h3.51a.665.665 0 0 0 .656-.562l.785-4.971a.95.95 0 0 1 .938-.803h2.164c4.506 0 7.105-2.18 7.785-6.5.307-1.89.012-3.375-.873-4.415-.971-1.142-2.694-1.746-4.983-1.746z" fill="#fff" opacity=".7"/></svg>
+        </div>
+        <div class="pay-card-title">Paiement PayPal</div>
+        <div class="pay-card-sub">Envoyez le montant via PayPal — mode Amis & Famille uniquement pour éviter les frais.</div>
+      </div>
+      <div class="pay-card-body">
+        <div class="order-badge" id="orderBadgePaypal" style="display:none">
+          <div>
+            <div class="order-badge-label">Produit commandé</div>
+            <div class="order-badge-value" id="ppProduct">—</div>
+          </div>
+          <div class="order-badge-price" id="ppAmount">—</div>
+        </div>
+
+        <!-- PayPal address -->
+        <div class="addr-block" style="margin-bottom:1rem">
+          <div class="addr-label addr-label-paypal">
+            <span class="addr-dot addr-dot-paypal"></span>
+            Adresse PayPal
+          </div>
+          <div class="addr-value">zestshopsx@gmail.com</div>
+          <button class="copy-btn" id="copyPaypal" onclick="copyText('zestshopsx@gmail.com','copyPaypal')">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copier
+          </button>
+        </div>
+
+        <div class="important-note">
+          <strong>⚠️ Important :</strong> Sélectionnez obligatoirement le mode <strong>« Amis & Famille »</strong> lors de l'envoi. Les paiements en mode "Achat" seront refusés.
+        </div>
+
+        <div class="steps-title">Comment procéder</div>
+        <div class="step-list">
+          <div class="step-item">
+            <div class="step-num step-num-paypal">1</div>
+            <div class="step-text"><strong>Ouvrez PayPal et cliquez "Envoyer"</strong><span>Connectez-vous à votre application ou sur paypal.com.</span></div>
+          </div>
+          <div class="step-item">
+            <div class="step-num step-num-paypal">2</div>
+            <div class="step-text"><strong>Entrez l'adresse et le montant</strong><span>Destinataire : <code style="background:rgba(99,102,241,.12);border:1px solid rgba(99,102,241,.25);color:#a5b4fc;padding:.1rem .4rem;border-radius:4px;font-size:.8rem">zestshopsx@gmail.com</code></span></div>
+          </div>
+          <div class="step-item">
+            <div class="step-num step-num-paypal">3</div>
+            <div class="step-text"><strong>Mode "Amis & Famille" obligatoire</strong><span>Évite les frais et les litiges. Obligatoire pour la validation.</span></div>
+          </div>
+          <div class="step-item">
+            <div class="step-num step-num-paypal">4</div>
+            <div class="step-text"><strong>Envoyez la preuve au support</strong><span>Screenshot du paiement → commande traitée sous 30 min.</span></div>
+          </div>
+        </div>
+
+        <div class="tip-box tip-paypal">
+          💡 Mentionnez votre commande en note lors du virement pour un traitement encore plus rapide.
+        </div>
+
+        <a class="cta-btn cta-paypal" href="https://paypal.me/zestshopsx" target="_blank" rel="noopener">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="5" fill="rgba(255,255,255,.15)"/><path d="M16 7H10.5a3.5 3.5 0 0 0-3.5 3.5v1A3.5 3.5 0 0 0 10.5 15h1L10 18h2l1.5-3H15a3.5 3.5 0 0 0 3.5-3.5v-1A3.5 3.5 0 0 0 16 7z" fill="#fff"/></svg>
+          Envoyer via PayPal
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        </a>
+        <a class="cta-btn cta-support" href="message.html">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+          J'ai payé — Contacter le support
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- APPLE PAY PANEL -->
+  <div class="panel" id="panelApple">
+    <div class="pay-card">
+      <div class="pay-card-top">
+        <div class="pay-card-accent" style="background:linear-gradient(90deg,#1a1a1a,#444,#fff)"></div>
+        <div class="pay-card-icon" style="background:linear-gradient(135deg,#1a1a1e,#000);box-shadow:0 6px 20px rgba(0,0,0,.6)">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="white"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.37 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+        </div>
+        <div class="pay-card-title">Paiement Apple Pay</div>
+        <div class="pay-card-sub">Payez en un clic avec Face ID ou Touch ID — traitement instantané via Stripe.</div>
+      </div>
+      <div class="pay-card-body">
+        <div class="order-badge" id="orderBadgeApple" style="display:none">
+          <div>
+            <div class="order-badge-label">Produit commandé</div>
+            <div class="order-badge-value" id="appleProduct">—</div>
+          </div>
+          <div class="order-badge-price" id="appleAmount">—</div>
+        </div>
+
+        <!-- How it works -->
+        <div class="steps-title">Comment procéder</div>
+        <div class="step-list">
+          <div class="step-item">
+            <div class="step-num" style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff">1</div>
+            <div class="step-text"><strong>Retournez au catalogue</strong><span>Cliquez sur le produit souhaité et choisissez une offre.</span></div>
+          </div>
+          <div class="step-item">
+            <div class="step-num" style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff">2</div>
+            <div class="step-text"><strong>Sélectionnez Apple Pay</strong><span>Dans la fenêtre de paiement, choisissez Apple Pay — disponible si Stripe est activé pour ce produit.</span></div>
+          </div>
+          <div class="step-item">
+            <div class="step-num" style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff">3</div>
+            <div class="step-text"><strong>Validez avec Face ID / Touch ID</strong><span>Paiement instantané et sécurisé via Stripe.</span></div>
+          </div>
+          <div class="step-item">
+            <div class="step-num" style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff">4</div>
+            <div class="step-text"><strong>Réception automatique</strong><span>Votre commande est traitée en moins de 30 minutes.</span></div>
+          </div>
+        </div>
+
+        <div class="tip-box" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.65)">
+          🍎 Apple Pay est disponible sur Safari (iPhone, iPad, Mac). Sur Android, utilisez Google Pay si disponible, ou choisissez PayPal / Crypto.
+        </div>
+
+        <a class="cta-btn" href="index.html" style="background:linear-gradient(135deg,#1a1a1e,#2a2a2e);border:1px solid rgba(255,255,255,.2);color:#fff;box-shadow:0 6px 22px rgba(0,0,0,.4)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          Retour au catalogue
+        </a>
+        <a class="cta-btn cta-support" href="message.html" style="margin-top:.6rem">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+          Contacter le support
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- CRYPTO PANEL -->
+  <div class="panel" id="panelCrypto">
+    <div class="pay-card">
+      <div class="pay-card-top">
+        <div class="pay-card-accent accent-crypto"></div>
+        <div class="pay-card-icon icon-crypto" style="font-size:1.8rem">₿</div>
+        <div class="pay-card-title">Paiement Crypto</div>
+        <div class="pay-card-sub">Envoyez la crypto sur l'adresse correspondante. Vérifiez le réseau avant d'envoyer.</div>
+      </div>
+      <div class="pay-card-body">
+        <div class="order-badge" id="orderBadgeCrypto" style="display:none">
+          <div>
+            <div class="order-badge-label">Produit commandé</div>
+            <div class="order-badge-value" id="cryptoProduct">—</div>
+          </div>
+          <div class="order-badge-price" id="cryptoAmount">—</div>
+        </div>
+
+        <!-- BTC -->
+        <div class="addr-block" style="margin-bottom:.75rem">
+          <div class="addr-label addr-label-crypto">
+            <span class="addr-dot addr-dot-crypto"></span>
+            Bitcoin (BTC)
+          </div>
+          <div class="addr-coin">Réseau : Bitcoin</div>
+          <div class="addr-value">bc1qsh5rvkq48p3zcjcz33r7z086tx30pyy4l0wven</div>
+          <button class="copy-btn" id="copyBTC" onclick="copyText('bc1qsh5rvkq48p3zcjcz33r7z086tx30pyy4l0wven','copyBTC')">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copier
+          </button>
+        </div>
+
+        <!-- LTC -->
+        <div class="addr-block" style="margin-bottom:1.1rem">
+          <div class="addr-label addr-label-crypto">
+            <span class="addr-dot addr-dot-crypto" style="background:#9ca3af;box-shadow:0 0 8px #9ca3af"></span>
+            Litecoin (LTC)
+          </div>
+          <div class="addr-coin">Réseau : Litecoin</div>
+          <div class="addr-value">ltc1qrwxtjf2vaen2q3jq28r8vd0j83yw4t4lxcd94f</div>
+          <button class="copy-btn" id="copyLTC" onclick="copyText('ltc1qrwxtjf2vaen2q3jq28r8vd0j83yw4t4lxcd94f','copyLTC')">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copier
+          </button>
+        </div>
+
+        <div class="important-note">
+          <strong>⚠️ Vérifiez le réseau !</strong> Envoyez uniquement du BTC sur l'adresse Bitcoin, et du LTC sur l'adresse Litecoin. Tout envoi sur le mauvais réseau est <strong>irrécupérable</strong>.
+        </div>
+
+        <div class="steps-title">Comment procéder</div>
+        <div class="step-list">
+          <div class="step-item">
+            <div class="step-num step-num-crypto">1</div>
+            <div class="step-text"><strong>Choisissez votre crypto (BTC ou LTC)</strong><span>Copiez l'adresse correspondante ci-dessus.</span></div>
+          </div>
+          <div class="step-item">
+            <div class="step-num step-num-crypto">2</div>
+            <div class="step-text"><strong>Convertissez le montant en EUR → crypto</strong><span>Utilisez CoinGecko ou votre exchange pour obtenir le montant équivalent.</span></div>
+          </div>
+          <div class="step-item">
+            <div class="step-num step-num-crypto">3</div>
+            <div class="step-text"><strong>Envoyez sur la bonne adresse</strong><span>Vérifiez 2× le réseau avant de confirmer.</span></div>
+          </div>
+          <div class="step-item">
+            <div class="step-num step-num-crypto">4</div>
+            <div class="step-text"><strong>Partagez le hash de transaction</strong><span>Envoyez la preuve au support — traitement sous 30 min après confirmation.</span></div>
+          </div>
+        </div>
+
+        <div class="tip-box tip-crypto">
+          ⚡ Les transactions BTC nécessitent généralement 1 à 3 confirmations. LTC est souvent plus rapide. Choisissez LTC si vous êtes pressé.
+        </div>
+
+        <a class="cta-btn cta-support" href="message.html" style="background:linear-gradient(135deg,rgba(245,158,11,.15),rgba(247,147,26,.08));border:1px solid rgba(245,158,11,.35);color:#fbbf24;margin-bottom:.5rem">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+          J'ai payé — Contacter le support
+        </a>
+        <a class="cta-btn cta-support" href="index.html">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          Retour au shop
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Secure footer note -->
+  <div style="margin-top:2rem;text-align:center;font-size:.72rem;color:var(--muted2);display:flex;align-items:center;gap:.5rem;justify-content:center">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    Paiement 100% sécurisé — Support disponible 24/7
+  </div>
+</main>
+
+<script>
+// Read URL params
+const params = new URLSearchParams(window.location.search);
+const method = params.get('method') || 'paypal';
+const amount = parseFloat(params.get('amount') || 0);
+const product = params.get('product') || '';
+
+function fmt(n) {
+  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(n);
+}
+
+// Set order badge if params provided
+if (amount && product) {
+  ['Paypal','Crypto'].forEach(suffix => {
+    const badge = document.getElementById('orderBadge' + suffix);
+    if (badge) {
+      badge.style.display = 'flex';
+      document.getElementById(suffix === 'Paypal' ? 'ppProduct' : 'cryptoProduct').textContent = decodeURIComponent(product);
+      document.getElementById(suffix === 'Paypal' ? 'ppAmount' : 'cryptoAmount').textContent = fmt(amount);
+    }
+  });
+}
+
+function switchTab(tab) {
+  document.getElementById('tabPaypal').classList.toggle('active', tab === 'paypal');
+  document.getElementById('tabCrypto').classList.toggle('active', tab === 'crypto');
+  document.getElementById('panelPaypal').classList.toggle('active', tab === 'paypal');
+  document.getElementById('panelCrypto').classList.toggle('active', tab === 'crypto');
+
+  // Apple Pay tab styling
+  const tabApple = document.getElementById('tabApple');
+  const panelApple = document.getElementById('panelApple');
+  if (tabApple && panelApple) {
+    const isApple = tab === 'apple';
+    panelApple.classList.toggle('active', isApple);
+    tabApple.style.color = isApple ? '#fff' : 'var(--muted)';
+    tabApple.style.background = isApple ? 'linear-gradient(135deg,#1a1a1e,#2a2a2e)' : 'transparent';
+    tabApple.style.boxShadow = isApple ? '0 2px 12px rgba(0,0,0,.4)' : 'none';
+  }
+}
+
+// Initialize correct tab
+switchTab(method === 'crypto' ? 'crypto' : method === 'apple' ? 'apple' : 'paypal');
+
+function copyText(text, btnId) {
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById(btnId);
+    btn.classList.add('copied');
+    btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Copié !`;
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg> Copier`;
+    }, 2500);
+  }).catch(() => {
+    // Fallback
+    const el = document.createElement('textarea');
+    el.value = text;
+    el.style.cssText = 'position:fixed;top:-9999px';
+    document.body.appendChild(el);
+    el.select();
+    document.execCommand('copy');
+    document.body.removeChild(el);
+  });
+}
+</script>
+</body>
+</html>
